@@ -6,9 +6,9 @@
 
 #include <robot_msg/msg/user_state.hpp>
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <deque>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,7 +18,11 @@ namespace cl_user_manager
 {
 class ClUserStateSubscribers;
 class ClUserAsrPublisher;
-class ClSessionService;
+}
+
+namespace cl_robot_comm
+{
+class ClCloudTurnActionClient;
 }
 
 class CbWakeupMatch : public smacc2::SmaccClientBehavior
@@ -43,15 +47,17 @@ private:
   size_t computeOverlap(
     const std::vector<std::string> & previous,
     const std::vector<std::string> & current) const;
+  bool hasQueuedChunks() const;
+  std::string popNextChunk();
   void publishPending();
   void tryFinish();
-  void endSessionSafely();
+  std::string buildTurnId() const;
 
   cl_user_manager::ClUserStateSubscribers * subscriber_ = nullptr;
   cl_user_manager::ClUserAsrPublisher * publisher_client_ = nullptr;
-  cl_user_manager::ClSessionService * session_client_ = nullptr;
-  std::string session_id_;
-  std::atomic_bool session_end_requested_{false};
+  cl_robot_comm::ClCloudTurnActionClient * turn_action_client_ = nullptr;
+  std::string turn_id_;
+  std::string interrupt_reason_;
   Params params_{};
   bool finished_ = false;
   bool snapshot_captured_ = false;
@@ -59,9 +65,11 @@ private:
   std::chrono::steady_clock::time_point entry_time_{};
   std::chrono::steady_clock::time_point last_asr_activity_time_{};
   bool has_post_entry_asr_ = false;
+  bool end_of_turn_published_ = false;
   std::deque<std::string> snapshot_queue_;
   std::deque<std::string> live_queue_;
   std::vector<std::string> last_window_;
+  std::optional<std::string> buffered_tail_;
 };
 
 }  // namespace sm_tw

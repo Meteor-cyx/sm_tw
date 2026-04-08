@@ -37,11 +37,8 @@ void StInteracting::onEntry()
 
 void StInteracting::onExit()
 {
-  auto * sm = dynamic_cast<SmTw *>(&this->getStateMachine());
-  if (sm != nullptr)
-  {
-    sm->active_session_id.clear();
-  }
+  auto & sm = this->context<SmTw>();
+  sm.active_turn_id.clear();
 
   RCLCPP_INFO(getLogger(), "[StInteracting] 交互结束");
 }

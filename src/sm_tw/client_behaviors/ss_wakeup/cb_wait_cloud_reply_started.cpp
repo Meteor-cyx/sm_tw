@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0
 
 #include "sm_tw/client_behaviors/ss_wakeup/cb_wait_cloud_reply_started.hpp"
-#include "sm_tw/clients/cl_robot_comm/cl_cloud_session_reply_started_sub.hpp"
+#include "sm_tw/clients/cl_robot_comm/cl_cloud_turn_action_client.hpp"
 #include "sm_tw/events/events.hpp"
 #include "sm_tw/sm_tw.hpp"
 
@@ -12,7 +12,12 @@ namespace sm_tw
 void CbWaitCloudReplyStarted::onEntry()
 {
   triggered_ = false;
-  this->requiresClient(subscriber_);
+  this->requiresClient(client_);
+  if (client_ == nullptr)
+  {
+    RCLCPP_ERROR(getLogger(), "[CbWaitCloudReplyStarted] Missing CloudTurn action client");
+    return;
+  }
 
   auto * sm = dynamic_cast<SmTw *>(this->getStateMachine());
   if (sm == nullptr)
@@ -21,19 +26,17 @@ void CbWaitCloudReplyStarted::onEntry()
     return;
   }
 
-  if (!sm->active_session_id.empty() &&
-    subscriber_->hasCachedSessionStarted(sm->active_session_id))
+  if (!sm->active_turn_id.empty() && client_->hasReplyStarted(sm->active_turn_id))
   {
     triggered_ = true;
     this->postEvent<ev2::EvCloudSessionReplyStarted>();
     return;
   }
 
-  connection_ = subscriber_->onMessageReceived(
-    &CbWaitCloudReplyStarted::onCloudReplyStartedReceived, this);
+  connection_ = client_->onFeedbackReceived(
+    &CbWaitCloudReplyStarted::onCloudTurnFeedbackReceived, this);
 
-  if (!triggered_ && !sm->active_session_id.empty() &&
-    subscriber_->hasCachedSessionStarted(sm->active_session_id))
+  if (!triggered_ && !sm->active_turn_id.empty() && client_->hasReplyStarted(sm->active_turn_id))
   {
     triggered_ = true;
     if (connection_.connected())
@@ -52,8 +55,8 @@ void CbWaitCloudReplyStarted::onExit()
   }
 }
 
-void CbWaitCloudReplyStarted::onCloudReplyStartedReceived(
-  const robot_msg::msg::CloudSessionReplyStarted & msg)
+void CbWaitCloudReplyStarted::onCloudTurnFeedbackReceived(
+  const robot_msg::action::CloudTurn::Feedback & msg)
 {
   if (triggered_)
   {
@@ -67,18 +70,27 @@ void CbWaitCloudReplyStarted::onCloudReplyStartedReceived(
     return;
   }
 
-  if (sm->active_session_id.empty())
+  if (sm->active_turn_id.empty())
   {
-    RCLCPP_WARN(getLogger(), "[CbWaitCloudReplyStarted] Ignoring reply start with no active session");
+    RCLCPP_WARN(getLogger(), "[CbWaitCloudReplyStarted] Ignoring reply start with no active turn");
     return;
   }
 
-  if (msg.session_id != sm->active_session_id)
+  const bool reply_started =
+    msg.state == "reply_started" ||
+    (msg.state == "streaming_reply" && msg.received_cloud_audio_chunks > 0);
+
+  if (!reply_started)
+  {
+    return;
+  }
+
+  if (msg.turn_id != sm->active_turn_id)
   {
     RCLCPP_WARN(
       getLogger(),
       "[CbWaitCloudReplyStarted] Ignoring stale reply start: msg=%s active=%s",
-      msg.session_id.c_str(), sm->active_session_id.c_str());
+      msg.turn_id.c_str(), sm->active_turn_id.c_str());
     return;
   }
 

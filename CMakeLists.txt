@@ -22,6 +22,7 @@ ament_auto_add_library(sm_tw_core STATIC
   src/sm_tw/client_behaviors/st_initializing/cb_boot_init_flow.cpp
   src/sm_tw/client_behaviors/st_standby/cb_passive_wake_watcher.cpp
   src/sm_tw/client_behaviors/st_standby/cb_standby_stereo_buffer.cpp
+  src/sm_tw/client_behaviors/ss_wakeup/cb_interrupt_collect_match.cpp
   src/sm_tw/client_behaviors/ss_wakeup/cb_wait_cloud_reply_started.cpp
   src/sm_tw/client_behaviors/ss_wakeup/cb_wakeup_match.cpp
   src/sm_tw/client_behaviors/ss_wakeup/cb_wakeup_stereo_publish.cpp
@@ -29,6 +30,7 @@ ament_auto_add_library(sm_tw_core STATIC
   src/sm_tw/client_behaviors/st_interacting/cb_interaction_interrupt_watcher.cpp
   src/sm_tw/client_behaviors/st_interacting/cb_wait_cloud_playback_finished.cpp
   src/sm_tw/client_behaviors/st_interacting/cb_wait_cloud_reply_end.cpp
+  src/sm_tw/clients/cl_robot_comm/cl_cloud_turn_action_client.cpp
   src/sm_tw/clients/cl_vision/cl_stereo_codec_manager.cpp
   src/sm_tw/clients/cl_vision/cl_stereo_jpeg_buffer_publisher.cpp
   src/sm_tw/orthogonals/or_robot_comm.cpp
@@ -96,6 +98,7 @@ ament_export_dependencies(
   sr_all_events_go
   cl_ros2_timer
   lifecyclenode_client
+  rclcpp_action
   rclcpp
   sensor_msgs
   std_msgs

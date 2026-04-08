@@ -40,7 +40,7 @@ stateDiagram-v2
         StiWakeupMatch --> [*]: EvWakeupMatchFinished
         StiWakeupMatch --> [*]: EvSessionStartFailed
 
-        StiInterruptMatch --> StiCloudInference: EvMatchFinished Mock onEntry postEvent
+        StiInterruptMatch --> StiCloudInference: EvInterruptMatchFinished
 
         StiEndMatch --> StiCloudInference: EvIntentDetected TODO intent behavior
         StiEndMatch --> [*]: EvIntentTimeout Mock onEntry postEvent

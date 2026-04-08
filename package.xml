@@ -13,6 +13,7 @@
   <depend>sr_all_events_go</depend>
   <depend>cl_ros2_timer</depend>
   <depend>lifecyclenode_client</depend>
+  <depend>rclcpp_action</depend>
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>

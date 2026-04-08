@@ -2,14 +2,24 @@
 // Licensed under the Apache License, Version 2.0
 
 #include "sm_tw/client_behaviors/ss_wakeup/cb_wakeup_match.hpp"
-#include "sm_tw/clients/cl_user_manager/cl_session_service.hpp"
+#include "sm_tw/clients/cl_robot_comm/cl_cloud_turn_action_client.hpp"
 #include "sm_tw/clients/cl_user_manager/cl_user_asr_pub.hpp"
 #include "sm_tw/clients/cl_user_manager/cl_user_state_sub.hpp"
 #include "sm_tw/events/events.hpp"
 #include "sm_tw/sm_tw.hpp"
 
+#include <atomic>
+#include <chrono>
+
 namespace sm_tw
 {
+
+namespace
+{
+
+std::atomic<uint64_t> g_turn_counter{0};
+
+}  // namespace
 
 CbWakeupMatch::CbWakeupMatch() = default;
 
@@ -28,47 +38,55 @@ void CbWakeupMatch::onEntry()
   entry_time_ = now;
   last_asr_activity_time_ = now;
   has_post_entry_asr_ = false;
+  end_of_turn_published_ = false;
   snapshot_queue_.clear();
   live_queue_.clear();
   last_window_.clear();
-  session_id_.clear();
-  session_end_requested_.store(false);
+  turn_id_.clear();
+  interrupt_reason_.clear();
+  buffered_tail_.reset();
   if (sm != nullptr)
   {
-    sm->active_session_id.clear();
+    sm->active_turn_id.clear();
   }
 
   RCLCPP_INFO(getLogger(), "[CbWakeupMatch] start");
   this->requiresClient(subscriber_);
   this->requiresClient(publisher_client_);
-  this->requiresClient(session_client_);
+  this->requiresClient(turn_action_client_);
 
-  session_id_ = session_client_->startSession("robot_001");
-  if (session_id_.empty())
+  if (subscriber_ == nullptr || publisher_client_ == nullptr || turn_action_client_ == nullptr)
   {
-    RCLCPP_ERROR(getLogger(), "[CbWakeupMatch] Failed to start session");
+    RCLCPP_ERROR(getLogger(), "[CbWakeupMatch] Missing required client(s)");
     this->postEvent<ev2::EvSessionStartFailed>();
     return;
   }
-  RCLCPP_INFO(getLogger(), "[CbWakeupMatch] Session started: %s", session_id_.c_str());
+
+  turn_id_ = buildTurnId();
   if (sm != nullptr)
   {
-    sm->active_session_id = session_id_;
-  }
-  else
-  {
-    RCLCPP_WARN(getLogger(), "[CbWakeupMatch] Failed to access SmTw state machine");
+    sm->active_turn_id = turn_id_;
   }
 
+  if (!turn_action_client_->sendTurnGoal(turn_id_, interrupt_reason_))
+  {
+    RCLCPP_ERROR(getLogger(), "[CbWakeupMatch] Failed to send CloudTurn goal: turn=%s", turn_id_.c_str());
+    if (sm != nullptr)
+    {
+      sm->active_turn_id.clear();
+    }
+    this->postEvent<ev2::EvSessionStartFailed>();
+    return;
+  }
+
+  RCLCPP_INFO(
+    getLogger(), "[CbWakeupMatch] CloudTurn goal sent: turn=%s interrupt_reason=%s",
+    turn_id_.c_str(), interrupt_reason_.c_str());
   subscriber_->onMessageReceived(&CbWakeupMatch::onUserStateReceived, this);
 }
 
 void CbWakeupMatch::onExit()
 {
-  if (!session_end_requested_.load())
-  {
-    endSessionSafely();
-  }
   RCLCPP_INFO(getLogger(), "[CbWakeupMatch] stop");
 }
 
@@ -162,6 +180,25 @@ size_t CbWakeupMatch::computeOverlap(
   return 0;
 }
 
+bool CbWakeupMatch::hasQueuedChunks() const
+{
+  return !snapshot_queue_.empty() || !live_queue_.empty();
+}
+
+std::string CbWakeupMatch::popNextChunk()
+{
+  if (!snapshot_queue_.empty())
+  {
+    std::string chunk = snapshot_queue_.front();
+    snapshot_queue_.pop_front();
+    return chunk;
+  }
+
+  std::string chunk = live_queue_.front();
+  live_queue_.pop_front();
+  return chunk;
+}
+
 void CbWakeupMatch::publishPending()
 {
   if (!publisher_client_)
@@ -169,16 +206,14 @@ void CbWakeupMatch::publishPending()
     return;
   }
 
-  while (!snapshot_queue_.empty())
+  while (hasQueuedChunks())
   {
-    publisher_client_->publishText(session_id_, snapshot_queue_.front());
-    snapshot_queue_.pop_front();
-  }
-
-  while (snapshot_queue_.empty() && !live_queue_.empty())
-  {
-    publisher_client_->publishText(session_id_, live_queue_.front());
-    live_queue_.pop_front();
+    auto next_chunk = popNextChunk();
+    if (buffered_tail_.has_value())
+    {
+      publisher_client_->publishText(turn_id_, *buffered_tail_, false, interrupt_reason_);
+    }
+    buffered_tail_ = std::move(next_chunk);
   }
 }
 
@@ -209,44 +244,29 @@ void CbWakeupMatch::tryFinish()
 
   if (idle_ms >= params_.asr_idle_timeout_ms)
   {
-    const bool should_request_async_end =
-      !session_end_requested_.load() && !session_id_.empty() && session_client_ != nullptr;
+    if (!end_of_turn_published_ && buffered_tail_.has_value())
+    {
+      publisher_client_->publishText(turn_id_, *buffered_tail_, true, interrupt_reason_);
+      buffered_tail_.reset();
+      end_of_turn_published_ = true;
+    }
 
     finished_ = true;
-    if (should_request_async_end)
-    {
-      session_end_requested_.store(true);
-    }
     RCLCPP_INFO(
       getLogger(),
       "[CbWakeupMatch] Finish conditions satisfied after %lldms idle, posting transition event",
       static_cast<long long>(idle_ms));
     RCLCPP_INFO(getLogger(), "[CbWakeupMatch] Posting EvWakeupMatchFinished");
     this->postEvent<ev2::EvWakeupMatchFinished>();
-
-    if (should_request_async_end)
-    {
-      RCLCPP_INFO(
-        getLogger(), "[CbWakeupMatch] Requesting async endSession: session_id=%s",
-        session_id_.c_str());
-      session_client_->endSessionAsync(session_id_);
-    }
   }
 }
 
-void CbWakeupMatch::endSessionSafely()
+std::string CbWakeupMatch::buildTurnId() const
 {
-  if (!session_end_requested_.load() && !session_id_.empty() && session_client_ != nullptr)
-  {
-    RCLCPP_INFO(
-      getLogger(), "[CbWakeupMatch] endSessionSafely begin: session_id=%s",
-      session_id_.c_str());
-    session_end_requested_.store(true);
-    bool ok = session_client_->endSession(session_id_);
-    RCLCPP_INFO(
-      getLogger(), "[CbWakeupMatch] endSessionSafely end: session_id=%s, success=%s",
-      session_id_.c_str(), ok ? "true" : "false");
-  }
+  const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+    std::chrono::system_clock::now().time_since_epoch()).count();
+  const auto seq = ++g_turn_counter;
+  return "turn-" + std::to_string(now_ms) + "-" + std::to_string(seq);
 }
 
 }  // namespace sm_tw

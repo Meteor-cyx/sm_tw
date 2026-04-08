@@ -3,7 +3,6 @@
 
 #include <lifecyclenode_client/lifecyclenode_client.hpp>
 
-#include "sm_tw/clients/cl_user_manager/cl_session_service.hpp"
 #include "sm_tw/clients/cl_user_manager/cl_user_asr_pub.hpp"
 #include "sm_tw/clients/cl_user_manager/cl_user_state_sub.hpp"
 #include "sm_tw/orthogonals/or_user_manager.hpp"
@@ -17,13 +16,11 @@ void OrUserManager::onInitialize()
 
   auto data_client = this->createClient<cl_user_manager::ClUserStateSubscribers>();
   auto pub_client = this->createClient<cl_user_manager::ClUserAsrPublisher>();
-  auto session_client = this->createClient<cl_user_manager::ClSessionService>();
   auto control_client = this->createClient<cl_lifecyclenode::ClLifecycleNode>(
     "user_state_manager");
 
   (void)data_client;
   (void)pub_client;
-  (void)session_client;
   (void)control_client;
 }
 

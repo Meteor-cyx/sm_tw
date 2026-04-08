@@ -28,6 +28,9 @@ private:
 
   void onUserStateReceived(const robot_msg::msg::UserState & msg);
   void captureBaseline(const std::vector<std::string> & window);
+  std::vector<std::string> extractAddedChunks(
+    const std::vector<std::string> & previous,
+    const std::vector<std::string> & current) const;
   size_t computeOverlap(
     const std::vector<std::string> & previous,
     const std::vector<std::string> & current) const;

@@ -24,7 +24,7 @@ void StiCloudInference::onEntry()
 {
   RCLCPP_INFO(
     getLogger(),
-    "[StiCloudInference] Waiting cloud reply started signal (timeout: %llds)...",
+    "[StiCloudInference] Waiting CloudTurn reply_started feedback (timeout: %llds)...",
     static_cast<long long>(sm_tw::cloud_timeout_ticks));
 }
 

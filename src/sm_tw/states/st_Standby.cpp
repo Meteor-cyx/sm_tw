@@ -24,6 +24,12 @@ void StStandby::runtimeConfigure() {}
 
 void StStandby::onEntry()
 {
+  auto & sm = this->context<SmTw>();
+  sm.active_turn_id.clear();
+  sm.pending_interrupt_reason.clear();
+  sm.pending_interrupt_chunks.clear();
+  sm.pending_interrupt_window.clear();
+
   RCLCPP_INFO(getLogger(), "[StStandby] 待机开始");
 }
 

@@ -44,7 +44,10 @@ struct SmTw : public smacc2::SmaccStateMachineBase<SmTw, StInitializing>
   using SmaccStateMachineBase::SmaccStateMachineBase;
 
   EntryReason entry_reason = EntryReason::WAKEUP;
-  std::string active_session_id;
+  std::string active_turn_id;
+  std::string pending_interrupt_reason;
+  std::vector<std::string> pending_interrupt_chunks;
+  std::vector<std::string> pending_interrupt_window;
   std::string daily_state_path;
   bool is_first_initialization_today = false;
   DailyStateStatus daily_state_status = DailyStateStatus::Missing;

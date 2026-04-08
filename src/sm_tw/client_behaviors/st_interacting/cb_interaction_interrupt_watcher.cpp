@@ -59,6 +59,7 @@ void CbInteractionInterruptWatcher::onUserStateReceived(const robot_msg::msg::Us
 
   const size_t overlap = computeOverlap(last_window_, window);
   const size_t added = window.size() >= overlap ? window.size() - overlap : 0U;
+  const auto added_chunks = extractAddedChunks(last_window_, window);
   last_window_ = window;
 
   if (added == 0U)
@@ -92,6 +93,9 @@ void CbInteractionInterruptWatcher::onUserStateReceived(const robot_msg::msg::Us
   }
 
   sm->entry_reason = EntryReason::INTERRUPT;
+  sm->pending_interrupt_reason = "user_barge_in";
+  sm->pending_interrupt_chunks = added_chunks;
+  sm->pending_interrupt_window = window;
   triggered_ = true;
 
   RCLCPP_WARN(
@@ -110,6 +114,19 @@ void CbInteractionInterruptWatcher::captureBaseline(const std::vector<std::strin
     getLogger(),
     "[CbInteractionInterruptWatcher] 捕获交互基线窗口: recent_speech_texts=%zu",
     window.size());
+}
+
+std::vector<std::string> CbInteractionInterruptWatcher::extractAddedChunks(
+  const std::vector<std::string> & previous,
+  const std::vector<std::string> & current) const
+{
+  const size_t overlap = computeOverlap(previous, current);
+  if (current.size() <= overlap)
+  {
+    return {};
+  }
+
+  return std::vector<std::string>(current.begin() + static_cast<std::ptrdiff_t>(overlap), current.end());
 }
 
 size_t CbInteractionInterruptWatcher::computeOverlap(

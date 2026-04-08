@@ -2,30 +2,36 @@
 // Licensed under the Apache License, Version 2.0
 #pragma once
 
-#include <cl_ros2_timer/client_behaviors/cb_timer_countdown_once.hpp>
 #include <smacc2/smacc.hpp>
 
+#include "sm_tw/events/events.hpp"
 #include "sm_tw/superstates/ss_wakeup.hpp"
 
 namespace sm_tw
 {
-class OrTimer;
 class StStandby;
+class OrRobotComm;
+class OrUserManager;
+class OrVision;
+class CbInterruptCollectMatch;
+class CbWakeupStereoPublish;
+class CbPublishCloudPlaybackEnabled;
 
 namespace SS_WAKEUP
 {
 namespace inner_states
 {
 
-// Logic: 打断冷却策略（本地等待 2 秒后回待机）
+struct StiCloudInference;
+
+// Logic: 打断语句采集使用独立行为，只以上一状态识别出的 interrupt delta 为输入起点。
 struct StiInterruptMatch : smacc2::SmaccState<StiInterruptMatch, SsWakeup>
 {
   using SmaccState::SmaccState;
 
   typedef boost::mpl::list<
-    smacc2::Transition<
-      cl_ros2_timer::EvTimer<cl_ros2_timer::CbTimerCountdownOnce, sm_tw::OrTimer>,
-      sm_tw::StStandby>
+    smacc2::Transition<ev2::EvInterruptMatchFinished, StiCloudInference>,
+    smacc2::Transition<ev2::EvSessionStartFailed, sm_tw::StStandby>
   > reactions;
 
   static void staticConfigure();

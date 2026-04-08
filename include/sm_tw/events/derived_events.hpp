@@ -56,16 +56,21 @@ struct EvWakeByPhysical : sc::event<EvWakeByPhysical> {};
 // ====================================================================================
 
 /// @brief Local wakeup input stage finished and buffered ASR has been flushed.
+/// @details Only used by the normal wakeup branch (`StiWakeupMatch`).
 struct EvWakeupMatchFinished : sc::event<EvWakeupMatchFinished> {};
 
-/// @brief Current cloud session reply started signal received from robot_comm.
+/// @brief Local interrupt input stage finished and buffered ASR has been flushed.
+/// @details Only used by the interrupt branch (`StiInterruptMatch`).
+struct EvInterruptMatchFinished : sc::event<EvInterruptMatchFinished> {};
+
+/// @brief Current cloud turn reply started signal received from robot_comm action feedback.
 struct EvCloudSessionReplyStarted : sc::event<EvCloudSessionReplyStarted> {};
 
 /// @brief Cloud reply audio stream first packet received.
 /// @details Legacy event kept for compatibility; StiCloudInference no longer uses raw /audio_stream.
 struct EvCloudReplyReceived : sc::event<EvCloudReplyReceived> {};
 
-/// @brief Current cloud session reply fully finished signal received from robot_comm.
+/// @brief Current cloud turn reply fully finished signal received from robot_comm action result.
 struct EvCloudSessionFinished : sc::event<EvCloudSessionFinished> {};
 
 /// @brief Cloud audio playback drain complete signal received from audio_player.
