@@ -8,18 +8,10 @@
 #include "sm_tw/events/events.hpp"
 #include "sm_tw/sm_tw.hpp"
 
-#include <atomic>
 #include <chrono>
 
 namespace sm_tw
 {
-
-namespace
-{
-
-std::atomic<uint64_t> g_turn_counter{0};
-
-}  // namespace
 
 CbWakeupMatch::CbWakeupMatch() = default;
 
@@ -48,6 +40,7 @@ void CbWakeupMatch::onEntry()
   if (sm != nullptr)
   {
     sm->active_turn_id.clear();
+    sm->active_turn_kind = TurnKind::WAKEUP;
   }
 
   RCLCPP_INFO(getLogger(), "[CbWakeupMatch] start");
@@ -62,10 +55,11 @@ void CbWakeupMatch::onEntry()
     return;
   }
 
-  turn_id_ = buildTurnId();
+  turn_id_ = sm_tw::buildTurnId(TurnKind::WAKEUP);
   if (sm != nullptr)
   {
     sm->active_turn_id = turn_id_;
+    sm->active_turn_kind = TurnKind::WAKEUP;
   }
 
   if (!turn_action_client_->sendTurnGoal(turn_id_, interrupt_reason_))
@@ -211,7 +205,8 @@ void CbWakeupMatch::publishPending()
     auto next_chunk = popNextChunk();
     if (buffered_tail_.has_value())
     {
-      publisher_client_->publishText(turn_id_, *buffered_tail_, false, interrupt_reason_);
+      publisher_client_->publishText(
+        turn_id_, turnKindToString(TurnKind::WAKEUP), *buffered_tail_, false, interrupt_reason_);
     }
     buffered_tail_ = std::move(next_chunk);
   }
@@ -246,7 +241,8 @@ void CbWakeupMatch::tryFinish()
   {
     if (!end_of_turn_published_ && buffered_tail_.has_value())
     {
-      publisher_client_->publishText(turn_id_, *buffered_tail_, true, interrupt_reason_);
+      publisher_client_->publishText(
+        turn_id_, turnKindToString(TurnKind::WAKEUP), *buffered_tail_, true, interrupt_reason_);
       buffered_tail_.reset();
       end_of_turn_published_ = true;
     }
@@ -259,14 +255,6 @@ void CbWakeupMatch::tryFinish()
     RCLCPP_INFO(getLogger(), "[CbWakeupMatch] Posting EvWakeupMatchFinished");
     this->postEvent<ev2::EvWakeupMatchFinished>();
   }
-}
-
-std::string CbWakeupMatch::buildTurnId() const
-{
-  const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-    std::chrono::system_clock::now().time_since_epoch()).count();
-  const auto seq = ++g_turn_counter;
-  return "turn-" + std::to_string(now_ms) + "-" + std::to_string(seq);
 }
 
 }  // namespace sm_tw

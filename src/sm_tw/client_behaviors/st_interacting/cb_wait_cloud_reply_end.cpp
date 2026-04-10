@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0
 
 #include "sm_tw/client_behaviors/st_interacting/cb_wait_cloud_reply_end.hpp"
-#include "sm_tw/clients/cl_robot_comm/cl_cloud_turn_action_client.hpp"
+#include "sm_tw/clients/cl_robot_comm/cl_cloud_turn_reply_end_sub.hpp"
 #include "sm_tw/events/events.hpp"
 #include "sm_tw/sm_tw.hpp"
 
@@ -15,29 +15,24 @@ void CbWaitCloudReplyEnd::onEntry()
   this->requiresClient(client_);
   if (client_ == nullptr)
   {
-    RCLCPP_ERROR(getLogger(), "[CbWaitCloudReplyEnd] Missing CloudTurn action client");
+    RCLCPP_ERROR(getLogger(), "[CbWaitCloudReplyEnd] Missing CloudTurnReplyEnd subscriber");
     return;
   }
 
   auto * sm = dynamic_cast<SmTw *>(this->getStateMachine());
-  if (sm != nullptr && !sm->active_turn_id.empty())
+  if (sm != nullptr && !sm->active_turn_id.empty() && client_->hasCachedTurnEnded(sm->active_turn_id))
   {
-    std::string terminal_state;
-    if (client_->getTerminalState(sm->active_turn_id, terminal_state))
+    robot_msg::msg::CloudTurnReplyEnd cached;
+    cached.turn_id = sm->active_turn_id;
+    onCloudTurnReplyEndReceived(cached);
+    if (triggered_)
     {
-      robot_msg::action::CloudTurn::Result cached;
-      cached.turn_id = sm->active_turn_id;
-      cached.terminal_state = terminal_state;
-      onCloudTurnResultReceived(cached);
-      if (triggered_)
-      {
-        return;
-      }
+      return;
     }
   }
 
-  connection_ = client_->onResultReceived(
-    &CbWaitCloudReplyEnd::onCloudTurnResultReceived, this);
+  connection_ = client_->onMessageReceived(
+    &CbWaitCloudReplyEnd::onCloudTurnReplyEndReceived, this);
 }
 
 void CbWaitCloudReplyEnd::onExit()
@@ -48,8 +43,8 @@ void CbWaitCloudReplyEnd::onExit()
   }
 }
 
-void CbWaitCloudReplyEnd::onCloudTurnResultReceived(
-  const robot_msg::action::CloudTurn::Result & msg)
+void CbWaitCloudReplyEnd::onCloudTurnReplyEndReceived(
+  const robot_msg::msg::CloudTurnReplyEnd & msg)
 {
   if (triggered_)
   {
@@ -65,7 +60,7 @@ void CbWaitCloudReplyEnd::onCloudTurnResultReceived(
 
   if (sm->active_turn_id.empty())
   {
-    RCLCPP_WARN(getLogger(), "[CbWaitCloudReplyEnd] Ignoring turn result with no active turn");
+    RCLCPP_WARN(getLogger(), "[CbWaitCloudReplyEnd] Ignoring turn reply end with no active turn");
     return;
   }
 
@@ -73,13 +68,8 @@ void CbWaitCloudReplyEnd::onCloudTurnResultReceived(
   {
     RCLCPP_WARN(
       getLogger(),
-      "[CbWaitCloudReplyEnd] Ignoring stale turn result: msg=%s active=%s",
+      "[CbWaitCloudReplyEnd] Ignoring stale turn reply end: msg=%s active=%s",
       msg.turn_id.c_str(), sm->active_turn_id.c_str());
-    return;
-  }
-
-  if (msg.terminal_state != "completed" && msg.terminal_state != "failed")
-  {
     return;
   }
 

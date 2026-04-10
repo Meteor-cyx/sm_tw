@@ -2,6 +2,8 @@
 // Licensed under the Apache License, Version 2.0
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <ctime>
 #include <exception>
@@ -29,6 +31,7 @@ namespace
 
 constexpr char kDailyStateFilename[] = ".sm_tw_daily_init_state.txt";
 constexpr std::time_t kClockSkewToleranceSeconds = 300;
+std::atomic<uint64_t> g_turn_sequence{0};
 
 std::string trimLine(std::string line)
 {
@@ -189,9 +192,38 @@ const char * dailyStateStatusToString(DailyStateStatus status)
   return "unknown";
 }
 
+const char * turnKindLabel(TurnKind kind)
+{
+  switch (kind)
+  {
+    case TurnKind::WAKEUP:
+      return "wakeup";
+    case TurnKind::INTERRUPT:
+      return "interrupt";
+    case TurnKind::FOLLOWUP:
+      return "followup";
+  }
+
+  return "unknown";
+}
+
 }  // namespace
 
 int64_t cloud_timeout_ticks = 3;
+
+const char * turnKindToString(TurnKind kind)
+{
+  return turnKindLabel(kind);
+}
+
+std::string buildTurnId(TurnKind kind)
+{
+  const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+    std::chrono::system_clock::now().time_since_epoch()).count();
+  const auto seq = ++g_turn_sequence;
+  return "turn-" + std::string(turnKindLabel(kind)) + "-" + std::to_string(now_ms) + "-" +
+         std::to_string(seq);
+}
 
 void SmTw::onInitialize()
 {

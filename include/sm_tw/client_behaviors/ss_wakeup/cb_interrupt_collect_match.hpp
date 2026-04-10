@@ -52,7 +52,6 @@ private:
   std::string popNextChunk();
   void publishPending();
   void tryFinish();
-  std::string buildTurnId() const;
   void clearPendingInterruptState(SmTw * sm);
 
   cl_user_manager::ClUserStateSubscribers * subscriber_ = nullptr;

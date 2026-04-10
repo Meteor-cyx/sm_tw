@@ -16,11 +16,14 @@ namespace sm_tw
 // 唤醒来源枚举 (Entry Reason Enum)
 // ============================================
 enum class EntryReason { WAKEUP, INTERRUPT, END };
+enum class TurnKind { WAKEUP, INTERRUPT, FOLLOWUP };
 
 enum class DailyStateStatus { ValidToday, Stale, Missing, Corrupt, ClockUncertain };
 
 // cloud inference timeout ticks (OrTimer uses 1s period).
 extern int64_t cloud_timeout_ticks;
+const char * turnKindToString(TurnKind kind);
+std::string buildTurnId(TurnKind kind);
 
 }  // namespace sm_tw
 
@@ -45,6 +48,7 @@ struct SmTw : public smacc2::SmaccStateMachineBase<SmTw, StInitializing>
 
   EntryReason entry_reason = EntryReason::WAKEUP;
   std::string active_turn_id;
+  TurnKind active_turn_kind = TurnKind::WAKEUP;
   std::string pending_interrupt_reason;
   std::vector<std::string> pending_interrupt_chunks;
   std::vector<std::string> pending_interrupt_window;

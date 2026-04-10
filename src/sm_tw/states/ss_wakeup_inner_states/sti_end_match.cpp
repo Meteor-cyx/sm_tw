@@ -3,7 +3,6 @@
 
 #include <cl_ros2_timer/client_behaviors/cb_timer_countdown_once.hpp>
 
-#include "sm_tw/client_behaviors/common/cb_publish_cloud_playback_enabled.hpp"
 #include "sm_tw/orthogonals/or_robot_comm.hpp"
 #include "sm_tw/orthogonals/or_timer.hpp"
 #include "sm_tw/sm_tw.hpp"
@@ -14,7 +13,6 @@ namespace sm_tw::SS_WAKEUP::inner_states
 
 void StiEndMatch::staticConfigure()
 {
-  configure_orthogonal<sm_tw::OrRobotComm, sm_tw::CbPublishCloudPlaybackEnabled>(false);
   configure_orthogonal<sm_tw::OrTimer, cl_ros2_timer::CbTimerCountdownOnce>(5);
 }
 

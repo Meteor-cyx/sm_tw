@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0
 
 #include "sm_tw/client_behaviors/ss_wakeup/cb_wait_cloud_reply_started.hpp"
-#include "sm_tw/clients/cl_robot_comm/cl_cloud_turn_action_client.hpp"
+#include "sm_tw/clients/cl_robot_comm/cl_cloud_turn_reply_started_sub.hpp"
 #include "sm_tw/events/events.hpp"
 #include "sm_tw/sm_tw.hpp"
 
@@ -15,7 +15,7 @@ void CbWaitCloudReplyStarted::onEntry()
   this->requiresClient(client_);
   if (client_ == nullptr)
   {
-    RCLCPP_ERROR(getLogger(), "[CbWaitCloudReplyStarted] Missing CloudTurn action client");
+    RCLCPP_ERROR(getLogger(), "[CbWaitCloudReplyStarted] Missing CloudTurnReplyStarted subscriber");
     return;
   }
 
@@ -26,17 +26,17 @@ void CbWaitCloudReplyStarted::onEntry()
     return;
   }
 
-  if (!sm->active_turn_id.empty() && client_->hasReplyStarted(sm->active_turn_id))
+  if (!sm->active_turn_id.empty() && client_->hasCachedTurnStarted(sm->active_turn_id))
   {
     triggered_ = true;
     this->postEvent<ev2::EvCloudSessionReplyStarted>();
     return;
   }
 
-  connection_ = client_->onFeedbackReceived(
-    &CbWaitCloudReplyStarted::onCloudTurnFeedbackReceived, this);
+  connection_ = client_->onMessageReceived(
+    &CbWaitCloudReplyStarted::onCloudTurnReplyStartedReceived, this);
 
-  if (!triggered_ && !sm->active_turn_id.empty() && client_->hasReplyStarted(sm->active_turn_id))
+  if (!triggered_ && !sm->active_turn_id.empty() && client_->hasCachedTurnStarted(sm->active_turn_id))
   {
     triggered_ = true;
     if (connection_.connected())
@@ -55,8 +55,8 @@ void CbWaitCloudReplyStarted::onExit()
   }
 }
 
-void CbWaitCloudReplyStarted::onCloudTurnFeedbackReceived(
-  const robot_msg::action::CloudTurn::Feedback & msg)
+void CbWaitCloudReplyStarted::onCloudTurnReplyStartedReceived(
+  const robot_msg::msg::CloudTurnReplyStarted & msg)
 {
   if (triggered_)
   {
@@ -73,15 +73,6 @@ void CbWaitCloudReplyStarted::onCloudTurnFeedbackReceived(
   if (sm->active_turn_id.empty())
   {
     RCLCPP_WARN(getLogger(), "[CbWaitCloudReplyStarted] Ignoring reply start with no active turn");
-    return;
-  }
-
-  const bool reply_started =
-    msg.state == "reply_started" ||
-    (msg.state == "streaming_reply" && msg.received_cloud_audio_chunks > 0);
-
-  if (!reply_started)
-  {
     return;
   }
 

@@ -3,7 +3,7 @@
 #pragma once
 
 #include <smacc2/smacc.hpp>
-#include <robot_msg/action/cloud_turn.hpp>
+#include <robot_msg/msg/cloud_turn_reply_end.hpp>
 
 #include <boost/signals2/connection.hpp>
 
@@ -11,7 +11,7 @@ namespace sm_tw
 {
 namespace cl_robot_comm
 {
-class ClCloudTurnActionClient;
+class ClCloudTurnReplyEndSub;
 }
 
 class CbWaitCloudReplyEnd : public smacc2::SmaccClientBehavior
@@ -21,9 +21,9 @@ public:
   void onExit() override;
 
 private:
-  void onCloudTurnResultReceived(const robot_msg::action::CloudTurn::Result & msg);
+  void onCloudTurnReplyEndReceived(const robot_msg::msg::CloudTurnReplyEnd & msg);
 
-  cl_robot_comm::ClCloudTurnActionClient * client_ = nullptr;
+  cl_robot_comm::ClCloudTurnReplyEndSub * client_ = nullptr;
   boost::signals2::connection connection_;
   bool triggered_ = false;
 };

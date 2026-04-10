@@ -29,11 +29,12 @@ public:
   }
 
   void publishText(
-    const std::string& turn_id, const std::string& text, bool end_of_turn,
+    const std::string& turn_id, const std::string& turn_kind, const std::string& text, bool end_of_turn,
     const std::string& interrupt_reason)
   {
     robot_msg::msg::AsrText msg;
     msg.turn_id = turn_id;
+    msg.turn_kind = turn_kind;
     msg.text = text;
     msg.end_of_turn = end_of_turn;
     msg.interrupt_reason = interrupt_reason;

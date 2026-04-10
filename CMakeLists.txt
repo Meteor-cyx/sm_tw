@@ -18,7 +18,7 @@ ament_auto_add_library(sm_tw_core STATIC
   src/sm_tw/run_sm_tw.cpp
   src/sm_tw/runtime_paths.cpp
   src/sm_tw/sm_tw.cpp
-  src/sm_tw/client_behaviors/common/cb_publish_cloud_playback_enabled.cpp
+  src/sm_tw/client_behaviors/common/cb_publish_cloud_turn_playback_control.cpp
   src/sm_tw/client_behaviors/st_initializing/cb_boot_init_flow.cpp
   src/sm_tw/client_behaviors/st_standby/cb_passive_wake_watcher.cpp
   src/sm_tw/client_behaviors/st_standby/cb_standby_stereo_buffer.cpp
@@ -26,7 +26,6 @@ ament_auto_add_library(sm_tw_core STATIC
   src/sm_tw/client_behaviors/ss_wakeup/cb_wait_cloud_reply_started.cpp
   src/sm_tw/client_behaviors/ss_wakeup/cb_wakeup_match.cpp
   src/sm_tw/client_behaviors/ss_wakeup/cb_wakeup_stereo_publish.cpp
-  src/sm_tw/client_behaviors/ss_wakeup/cb_wait_cloud_audio_first_packet.cpp
   src/sm_tw/client_behaviors/st_interacting/cb_interaction_interrupt_watcher.cpp
   src/sm_tw/client_behaviors/st_interacting/cb_wait_cloud_playback_finished.cpp
   src/sm_tw/client_behaviors/st_interacting/cb_wait_cloud_reply_end.cpp

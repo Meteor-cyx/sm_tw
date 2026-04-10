@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0
 
 #include "sm_tw/sm_tw.hpp"
-#include "sm_tw/client_behaviors/common/cb_publish_cloud_playback_enabled.hpp"
 #include "sm_tw/client_behaviors/ss_wakeup/cb_wakeup_stereo_publish.hpp"
 #include "sm_tw/client_behaviors/ss_wakeup/cb_wakeup_match.hpp"
 #include "sm_tw/orthogonals/or_robot_comm.hpp"
@@ -16,7 +15,6 @@ namespace sm_tw::SS_WAKEUP::inner_states
 void StiWakeupMatch::staticConfigure()
 {
   configure_orthogonal<OrVision, CbWakeupStereoPublish>();
-  configure_orthogonal<OrRobotComm, CbPublishCloudPlaybackEnabled>(false);
   configure_orthogonal<OrUserManager, CbWakeupMatch>();
 }
 

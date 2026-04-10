@@ -3,7 +3,7 @@
 #pragma once
 
 #include <smacc2/smacc.hpp>
-#include <std_msgs/msg/empty.hpp>
+#include <robot_msg/msg/cloud_playback_finished.hpp>
 
 #include <boost/signals2/connection.hpp>
 
@@ -21,7 +21,7 @@ public:
   void onExit() override;
 
 private:
-  void onCloudPlaybackFinishedReceived(const std_msgs::msg::Empty & msg);
+  void onCloudPlaybackFinishedReceived(const robot_msg::msg::CloudPlaybackFinished & msg);
 
   cl_robot_comm::ClCloudPlaybackFinishedSub * subscriber_ = nullptr;
   boost::signals2::connection connection_;

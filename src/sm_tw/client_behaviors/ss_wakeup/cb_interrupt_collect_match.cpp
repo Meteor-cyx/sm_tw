@@ -9,18 +9,10 @@
 #include "sm_tw/events/events.hpp"
 #include "sm_tw/sm_tw.hpp"
 
-#include <atomic>
 #include <chrono>
 
 namespace sm_tw
 {
-
-namespace
-{
-
-std::atomic<uint64_t> g_interrupt_turn_counter{0};
-
-}  // namespace
 
 CbInterruptCollectMatch::CbInterruptCollectMatch() = default;
 
@@ -51,6 +43,7 @@ void CbInterruptCollectMatch::onEntry()
   if (sm != nullptr)
   {
     sm->active_turn_id.clear();
+    sm->active_turn_kind = TurnKind::INTERRUPT;
   }
 
   RCLCPP_INFO(getLogger(), "[CbInterruptCollectMatch] start");
@@ -65,10 +58,11 @@ void CbInterruptCollectMatch::onEntry()
     return;
   }
 
-  turn_id_ = buildTurnId();
+  turn_id_ = sm_tw::buildTurnId(TurnKind::INTERRUPT);
   if (sm != nullptr)
   {
     sm->active_turn_id = turn_id_;
+    sm->active_turn_kind = TurnKind::INTERRUPT;
     interrupt_reason_ = sm->pending_interrupt_reason;
     initial_queue_.assign(sm->pending_interrupt_chunks.begin(), sm->pending_interrupt_chunks.end());
     last_window_ = sm->pending_interrupt_window;
@@ -224,7 +218,9 @@ void CbInterruptCollectMatch::publishPending()
     auto next_chunk = popNextChunk();
     if (buffered_tail_.has_value())
     {
-      publisher_client_->publishText(turn_id_, *buffered_tail_, false, interrupt_reason_);
+      publisher_client_->publishText(
+        turn_id_, turnKindToString(TurnKind::INTERRUPT), *buffered_tail_, false,
+        interrupt_reason_);
     }
     buffered_tail_ = std::move(next_chunk);
   }
@@ -268,7 +264,9 @@ void CbInterruptCollectMatch::tryFinish()
 
   if (!end_of_turn_published_)
   {
-    publisher_client_->publishText(turn_id_, *buffered_tail_, true, interrupt_reason_);
+    publisher_client_->publishText(
+      turn_id_, turnKindToString(TurnKind::INTERRUPT), *buffered_tail_, true,
+      interrupt_reason_);
     buffered_tail_.reset();
     end_of_turn_published_ = true;
   }
@@ -279,14 +277,6 @@ void CbInterruptCollectMatch::tryFinish()
     "[CbInterruptCollectMatch] Finish conditions satisfied after %lldms idle, posting EvInterruptMatchFinished",
     static_cast<long long>(idle_ms));
   this->postEvent<ev2::EvInterruptMatchFinished>();
-}
-
-std::string CbInterruptCollectMatch::buildTurnId() const
-{
-  const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-    std::chrono::system_clock::now().time_since_epoch()).count();
-  const auto seq = ++g_interrupt_turn_counter;
-  return "turn-" + std::to_string(now_ms) + "-" + std::to_string(seq);
 }
 
 void CbInterruptCollectMatch::clearPendingInterruptState(SmTw * sm)

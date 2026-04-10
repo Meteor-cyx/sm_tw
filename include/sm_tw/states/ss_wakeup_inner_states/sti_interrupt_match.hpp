@@ -15,7 +15,6 @@ class OrUserManager;
 class OrVision;
 class CbInterruptCollectMatch;
 class CbWakeupStereoPublish;
-class CbPublishCloudPlaybackEnabled;
 
 namespace SS_WAKEUP
 {

@@ -3,24 +3,23 @@
 #pragma once
 
 #include <mutex>
-#include <optional>
+#include <string>
+#include <unordered_set>
 
 #include <boost/signals2/connection.hpp>
 #include <rclcpp/rclcpp.hpp>
-#include <robot_msg/msg/cloud_session_reply_started.hpp>
+#include <robot_msg/msg/cloud_turn_reply_end.hpp>
 #include <smacc2/smacc_client.hpp>
+#include <smacc2/smacc_state_machine.hpp>
 #include <smacc2/smacc_signal.hpp>
 
 namespace sm_tw::cl_robot_comm
 {
 
-class ClCloudSessionReplyStartedSub : public smacc2::ISmaccClient
+class ClCloudTurnReplyEndSub : public smacc2::ISmaccClient
 {
 public:
-  using MessageType = robot_msg::msg::CloudSessionReplyStarted;
-
-  ClCloudSessionReplyStartedSub() = default;
-  ~ClCloudSessionReplyStartedSub() override = default;
+  using MessageType = robot_msg::msg::CloudTurnReplyEnd;
 
   void onInitialize() override
   {
@@ -28,7 +27,7 @@ public:
     qos.keep_last(10);
 
     sub_ = this->getNode()->create_subscription<MessageType>(
-      "/cloud_session_reply_started", qos,
+      "/cloud_turn_reply_end", qos,
       [this](const MessageType::SharedPtr msg) { this->messageCallback(*msg); });
   }
 
@@ -39,10 +38,10 @@ public:
     return this->getStateMachine()->createSignalConnection(onMessageReceived_, callback, object);
   }
 
-  bool hasCachedSessionStarted(const std::string & session_id) const
+  bool hasCachedTurnEnded(const std::string & turn_id) const
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    return last_msg_.has_value() && last_msg_->session_id == session_id;
+    return ended_turns_.count(turn_id) > 0U;
   }
 
 private:
@@ -50,7 +49,7 @@ private:
   {
     {
       std::lock_guard<std::mutex> lock(mutex_);
-      last_msg_ = msg;
+      ended_turns_.insert(msg.turn_id);
     }
     onMessageReceived_(msg);
   }
@@ -58,7 +57,7 @@ private:
   rclcpp::Subscription<MessageType>::SharedPtr sub_;
   smacc2::SmaccSignal<void(const MessageType &)> onMessageReceived_;
   mutable std::mutex mutex_;
-  std::optional<MessageType> last_msg_;
+  std::unordered_set<std::string> ended_turns_;
 };
 
 }  // namespace sm_tw::cl_robot_comm

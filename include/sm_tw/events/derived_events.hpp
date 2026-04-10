@@ -63,14 +63,10 @@ struct EvWakeupMatchFinished : sc::event<EvWakeupMatchFinished> {};
 /// @details Only used by the interrupt branch (`StiInterruptMatch`).
 struct EvInterruptMatchFinished : sc::event<EvInterruptMatchFinished> {};
 
-/// @brief Current cloud turn reply started signal received from robot_comm action feedback.
+/// @brief Current cloud turn reply started signal received from robot_comm turn-aware topic.
 struct EvCloudSessionReplyStarted : sc::event<EvCloudSessionReplyStarted> {};
 
-/// @brief Cloud reply audio stream first packet received.
-/// @details Legacy event kept for compatibility; StiCloudInference no longer uses raw /audio_stream.
-struct EvCloudReplyReceived : sc::event<EvCloudReplyReceived> {};
-
-/// @brief Current cloud turn reply fully finished signal received from robot_comm action result.
+/// @brief Current cloud turn reply fully finished signal received from robot_comm turn-aware topic.
 struct EvCloudSessionFinished : sc::event<EvCloudSessionFinished> {};
 
 /// @brief Cloud audio playback drain complete signal received from audio_player.
@@ -83,10 +79,6 @@ struct EvInteractionInterruptRequested : sc::event<EvInteractionInterruptRequest
 
 /// @brief Object tag for the interacting completion state reactor.
 struct SrInteractionFinishedTag {};
-
-/// @brief Legacy cloud reply finished event.
-/// @details Kept for compatibility; StInteracting no longer uses it as the final exit event.
-struct EvCloudReplyFinished : sc::event<EvCloudReplyFinished> {};
 
 /// @brief Interacting completion event emitted by the state reactor after all inputs arrive.
 using EvInteractionFinished =

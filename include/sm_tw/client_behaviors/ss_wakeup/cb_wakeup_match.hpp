@@ -51,7 +51,6 @@ private:
   std::string popNextChunk();
   void publishPending();
   void tryFinish();
-  std::string buildTurnId() const;
 
   cl_user_manager::ClUserStateSubscribers * subscriber_ = nullptr;
   cl_user_manager::ClUserAsrPublisher * publisher_client_ = nullptr;
